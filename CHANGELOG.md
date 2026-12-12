@@ -4,6 +4,7 @@
 
 ### Changed
 
+* Better protection against hanging forever while fetching some urls which stream data.
 * Python 3.10 or newer is now required.
 
 ## 0.2.1 (2021-11-14)
