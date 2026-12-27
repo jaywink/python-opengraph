@@ -43,7 +43,7 @@ class OpenGraph:
 
     def _fetch_content_type(self, url):
         try:
-            response = requests.head(url, headers=self.headers, timeout=self.timeout)
+            response = requests.head(url, headers=self.headers, timeout=self.timeout, allow_redirects=True)
         except RequestException as ex:
             logger.debug("_fetch_content_type - %s when fetching url %s", ex, url)
             return ""
