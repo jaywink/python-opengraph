@@ -47,6 +47,26 @@ class TestOpenGraph:
             og = OpenGraph(url=URL)
         assert og._data == {}
 
+    @pytest.mark.parametrize("status", [301, 302])
+    def test__fetch__redirect_to_non_html_skips_get(self, status):
+        target = "https://media.example.org/stream"
+        with requests_mock.Mocker() as m:
+            m.head(URL, status_code=status, headers={**HTML, "Location": target})
+            m.head(target, headers={"Content-Type": "audio/mpeg"})
+            og = OpenGraph(url=URL)
+        assert og._data == {}
+        assert [request.method for request in m.request_history] == ["HEAD", "HEAD"]
+
+    def test__fetch__redirect_to_html_without_initial_content_type(self, document):
+        target = URL + "/page"
+        with requests_mock.Mocker() as m:
+            m.head(URL, status_code=302, headers={"Location": "/page"})
+            m.head(target, headers=HTML)
+            m.get(URL, status_code=302, headers={"Location": "/page"})
+            m.get(target, text=document, headers=HTML)
+            og = OpenGraph(url=URL)
+        assert og.title == "Test title"
+
     def test__fetch__head_and_get_content_type_differ(self, document):
         # Some servers, like audio streams, return text/html on HEAD and then stream audio on GET
         with requests_mock.Mocker() as m:
@@ -122,10 +142,10 @@ class TestOpenGraph:
         # A failed response, so _fetch returns right after the request
         mock_get.return_value.__enter__.return_value.ok = False
         OpenGraph(url=URL)
-        mock_head.assert_called_once_with(URL, headers=DEFAULT_HEADERS, timeout=10)
+        mock_head.assert_called_once_with(URL, headers=DEFAULT_HEADERS, timeout=10, allow_redirects=True)
         mock_get.assert_called_once_with(URL, headers=DEFAULT_HEADERS, timeout=10, stream=True)
         mock_head.reset_mock()
         mock_get.reset_mock()
         OpenGraph(url=URL, timeout=(5, 10))
-        mock_head.assert_called_once_with(URL, headers=DEFAULT_HEADERS, timeout=(5, 10))
+        mock_head.assert_called_once_with(URL, headers=DEFAULT_HEADERS, timeout=(5, 10), allow_redirects=True)
         mock_get.assert_called_once_with(URL, headers=DEFAULT_HEADERS, timeout=(5, 10), stream=True)

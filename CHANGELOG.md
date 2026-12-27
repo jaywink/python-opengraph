@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+* Follow redirects on HEAD requests so the final content type determines whether to fetch the page.
+
 ## 0.3.0 (2026-12-12)
 
 ### Changed
